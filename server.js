@@ -1,0 +1,57 @@
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import connectDB from "./src/config/mongodb.js";
+import { isRedisConfigured } from "./src/config/redis.js";
+import { startEmailNotificationWorker } from "./src/workers/emailNotification.worker.js";
+
+
+import AuthRouter from "./src/modules/auth/auth.router.js";
+import ResumeRouter from "./src/modules/resume/router.js";
+import ExperienceRouter from "./src/modules/experience/router.js";
+import ProjectRouter from "./src/modules/project/router.js";
+import ConsoleRouter from "./src/modules/console/index.js";
+const app = express();
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Database
+connectDB();
+
+// Background Workers (BullMQ)
+if (isRedisConfigured() && process.env.DISABLE_WORKER !== "true") {
+  try {
+    startEmailNotificationWorker();
+  } catch (error) {
+    console.error("Failed to start BullMQ worker:", error.message);
+  }
+}
+
+// Health check
+app.get("/health", (req, res) => {
+  res.status(200).json({ success: true, message: "healthy"});
+});
+
+
+// Central Routes 
+app.use("/api/v1/auth", AuthRouter);
+app.use("/api/resume", ResumeRouter);
+app.use("/api/experiences", ExperienceRouter);
+app.use("/api/projects", ProjectRouter);
+app.use("/api/console", ConsoleRouter);
+
+
+// Port
+const PORT = process.env.PORT || 5000;
+
+// Start server
+const server = app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+});
+
+export default app;
+export { server };
+
