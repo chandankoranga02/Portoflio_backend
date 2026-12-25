@@ -2,8 +2,9 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import connectDB from "./src/config/mongodb.js";
-import { isRedisConfigured } from "./src/config/redis.js";
-import { startEmailNotificationWorker } from "./src/workers/emailNotification.worker.js";
+// BullMQ / Redis temporarily disabled to prevent Upstash free-tier command drain
+// import { isRedisConfigured } from "./src/config/redis.js";
+// import { startEmailNotificationWorker } from "./src/workers/emailNotification.worker.js";
 
 
 import AuthRouter from "./src/modules/auth/auth.router.js";
@@ -34,14 +35,15 @@ app.use(express.urlencoded({ extended: true }));
 // Database
 connectDB();
 
-// Background Workers (BullMQ)
-if (isRedisConfigured() && process.env.DISABLE_WORKER !== "true") {
-  try {
-    startEmailNotificationWorker();
-  } catch (error) {
-    console.error("Failed to start BullMQ worker:", error.message);
-  }
-}
+// Background Workers (BullMQ) — disabled to stop idle Upstash Redis polling
+// Set BULLMQ_ENABLED=true and uncomment imports above to re-enable
+// if (process.env.BULLMQ_ENABLED === "true" && isRedisConfigured() && process.env.DISABLE_WORKER !== "true") {
+//   try {
+//     startEmailNotificationWorker();
+//   } catch (error) {
+//     console.error("Failed to start BullMQ worker:", error.message);
+//   }
+// }
 
 // Health check
 app.get("/health", (req, res) => {

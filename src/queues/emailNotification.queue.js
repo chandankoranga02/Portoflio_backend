@@ -26,7 +26,13 @@ export const getEmailNotificationQueue = () => {
   return queueInstance;
 };
 
+export const isBullMqEnabled = () =>
+  process.env.BULLMQ_ENABLED === "true" && isRedisConfigured();
+
 export const enqueueEmailNotificationJob = async (notificationId, scheduledTime) => {
+  if (!isBullMqEnabled()) {
+    return "";
+  }
   const queue = getEmailNotificationQueue();
   const delay = Math.max(0, new Date(scheduledTime).getTime() - Date.now());
   const job = await queue.add(
@@ -38,7 +44,7 @@ export const enqueueEmailNotificationJob = async (notificationId, scheduledTime)
 };
 
 export const removeEmailNotificationJob = async (jobId) => {
-  if (!jobId || !isRedisConfigured()) return;
+  if (!jobId || !isBullMqEnabled()) return;
   try {
     const queue = getEmailNotificationQueue();
     const job = await queue.getJob(String(jobId));
